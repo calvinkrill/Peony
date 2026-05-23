@@ -1,0 +1,8 @@
+{
+  "name": "For Peony 🌸",
+  "description": "A magical, comforting digital sanctuary made with love for Peony.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
