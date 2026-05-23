@@ -1,7 +1,7 @@
 import { Compliment, SpecialReason, LoveNote, TimelineItem, MemoryItem, DailyReminder } from "./types";
 
 export const CUSTOM_PEONY_IMAGE = "/src/assets/images/peony_blooms_1779575416694.png";
-export const PEONY_PROFILE_IMAGE = "/src/assets/images/peony_profile_1779575873830.png";
+export const PEONY_PROFILE_IMAGE = "https://cdn.builder.io/api/v1/image/assets%2F23368e21ff6f469fbe3b6cd7a12f765a%2F0890b35484b84512ba681a2db06b1f84?format=webp&width=800&height=1200";
 
 export const DAILY_REMINDERS: DailyReminder[] = [
   {
