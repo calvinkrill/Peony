@@ -47,3 +47,12 @@ export interface DailyReminder {
   reassurance: string;
   comfortTip: string;
 }
+
+export interface GalleryItem {
+  id: string;
+  url: string; // Base64 or object URL or web URL
+  type: "image" | "video";
+  caption: string;
+  date: string;
+  category: "Dates" | "Memes" | "Warmth" | "Wanderlust" | "Custom";
+}

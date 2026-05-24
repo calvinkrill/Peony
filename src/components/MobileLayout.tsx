@@ -10,9 +10,20 @@ import {
 } from "../data";
 import { triggerHeartBurst } from "./FloatingHearts";
 import VirtualHug from "./VirtualHug";
+import EmotionGarden from "./EmotionGarden";
+import SideQuestSystem from "./SideQuestSystem";
+import MascotCompanion from "./MascotCompanion";
+import MoodSelector from "./MoodSelector";
+import MuseumGallery from "./MuseumGallery";
+import { useGarden } from "./GardenContext";
+import { getMoodTheme } from "../lib/moodConfig";
 
 export default function MobileLayout() {
-  const [activeTab, setActiveTab] = useState<"reminders" | "letters" | "reasons" | "timeline" | "memories">("reminders");
+  const { state } = useGarden();
+  const currentMood = state.currentMood || "Peaceful";
+  const theme = getMoodTheme(currentMood);
+
+  const [activeTab, setActiveTab] = useState<"reminders" | "letters" | "reasons" | "timeline" | "memories" | "garden" | "quests" | "mood" | "museum">("reminders");
   const [complimentIdx, setComplimentIdx] = useState(0);
   const [smileCount, setSmileCount] = useState(0);
   const [showFlowers, setShowFlowers] = useState(false);
@@ -160,12 +171,16 @@ export default function MobileLayout() {
         {/* COZY CATEGORIZED SWIPEABLE SECTIONS */}
         <div className="glass-card rounded-2xl border border-rose-350/25 overflow-hidden">
           {/* Section Selector Tabstrip */}
-          <div className="flex border-b border-rose-100/60 bg-rose-200/45">
+          <div className="flex overflow-x-auto border-b border-rose-100/60 bg-rose-200/45 scrollbar-none shrink-0 flex-nowrap">
             {[
               { id: "reminders", label: "Care 🌸" },
+              { id: "mood", label: "Mood 🌈" },
+              { id: "museum", label: "Museum 🏛️" },
               { id: "letters", label: "Letters 💌" },
               { id: "reasons", label: "Sparks ✨" },
               { id: "timeline", label: "Log ⏰" },
+              { id: "garden", label: "Garden 🌱" },
+              { id: "quests", label: "Quests 🎮" }
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -173,10 +188,10 @@ export default function MobileLayout() {
                   triggerHeartBurst(e, 4, ["🌸", "🧸"]);
                   setActiveTab(tab.id as any);
                 }}
-                className={`flex-1 py-3 text-xs font-serif font-black tracking-wide cursor-pointer transition-all ${
+                className={`flex-1 py-3 px-4 text-xs font-serif font-black tracking-wide cursor-pointer transition-all shrink-0 whitespace-nowrap ${
                   activeTab === tab.id
                     ? "bg-rose-200 text-rose-800 shadow-inner border-b-2 border-pink-400 font-bold"
-                    : "text-rose-600 hover:bg-rose-200/30 text-rose-500/70"
+                    : "text-rose-600 hover:bg-rose-200/30 text-rose-550"
                 }`}
               >
                 {tab.label}
@@ -288,15 +303,15 @@ export default function MobileLayout() {
                 {SPECIAL_REASONS.map((reason) => (
                   <div
                     key={reason.id}
-                    className="p-3 bg-rose-200 border border-rose-300/10 hover:bg-rose-300 py-3.5 rounded-xl shadow-xs relative overflow-hidden"
+                    className={`p-3 bg-black/40 border ${theme.border} py-3.5 rounded-xl shadow relative overflow-hidden`}
                   >
                     <div className="absolute top-1 right-2 text-xl filter drop-shadow opacity-60">
                       {reason.emoji}
                     </div>
-                    <h4 className="font-serif text-xs font-bold text-rose-900 mb-1 pr-6">
+                    <h4 className={`font-serif text-xs font-bold mb-1 pr-6 ${theme.textHeading}`}>
                       {reason.title}
                     </h4>
-                    <p className="text-[10px] text-rose-800/80 leading-relaxed font-sans pr-4">
+                    <p className={`text-[10px] leading-relaxed font-sans pr-4 ${theme.textSecondary}`}>
                       {reason.description}
                     </p>
                   </div>
@@ -332,6 +347,50 @@ export default function MobileLayout() {
                     </p>
                   </div>
                 ))}
+              </motion.div>
+            )}
+
+            {activeTab === "garden" && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="flex flex-col gap-4 text-left"
+              >
+                <EmotionGarden />
+              </motion.div>
+            )}
+
+            {activeTab === "quests" && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="flex flex-col gap-4 text-left"
+              >
+                <SideQuestSystem />
+                
+                <div className="mt-6 pt-4 border-t border-rose-450/15">
+                  <MascotCompanion />
+                </div>
+              </motion.div>
+            )}
+
+            {activeTab === "mood" && (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex flex-col gap-4 text-left"
+              >
+                <MoodSelector />
+              </motion.div>
+            )}
+
+            {activeTab === "museum" && (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex flex-col gap-4 text-left"
+              >
+                <MuseumGallery />
               </motion.div>
             )}
 

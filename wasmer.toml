@@ -1,0 +1,18 @@
+[package]
+name = "calv/for-peony"
+version = "1.0.0"
+description = "A beautiful dark and pink sanctuary made specifically for Peony"
+license = "MIT"
+
+[[module]]
+name = "server"
+source = "wasmer/static-web-server"
+abi = "wasi"
+
+[[command]]
+name = "run"
+module = "server"
+runner = "wasi"
+
+[fs]
+"/public" = "dist"

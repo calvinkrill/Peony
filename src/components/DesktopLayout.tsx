@@ -10,13 +10,26 @@ import {
 } from "../data";
 import { triggerHeartBurst } from "./FloatingHearts";
 import VirtualHug from "./VirtualHug";
+import EmotionGarden from "./EmotionGarden";
+import SideQuestSystem from "./SideQuestSystem";
+import MascotCompanion from "./MascotCompanion";
+import MoodSelector from "./MoodSelector";
+import MuseumGallery from "./MuseumGallery";
+import { useGarden } from "./GardenContext";
+import { MOODS_DATA, getMoodTheme } from "../lib/moodConfig";
 
 export default function DesktopLayout() {
+  const { state } = useGarden();
+  const currentMood = state.currentMood || "Peaceful";
+  const activeDetail = MOODS_DATA[currentMood] || MOODS_DATA.Peaceful;
+  const theme = getMoodTheme(currentMood);
+
   const [complimentIdx, setComplimentIdx] = useState(0);
   const [smileCount, setSmileCount] = useState(0);
   const [selectedNote, setSelectedNote] = useState<typeof LOVE_NOTES[0] | null>(null);
   const [activeReminderIdx, setActiveReminderIdx] = useState(0);
   const [currentTime, setCurrentTime] = useState("");
+  const [rightTab, setRightTab] = useState<"archives" | "garden" | "quests" | "mood" | "museum">("archives");
 
   // Live time ticker to ground Peony in safety
   useEffect(() => {
@@ -36,26 +49,42 @@ export default function DesktopLayout() {
   };
 
   return (
-    <div className="min-h-screen romantic-gradient flex overflow-hidden">
+    <div className="min-h-screen romantic-gradient flex overflow-hidden relative">
+      {/* Dynamic Ambient Underlay themed to user's active mood */}
+      <div 
+        className={`absolute inset-0 bg-gradient-to-br ${activeDetail.bgGradient} opacity-25 pointer-events-none transition-all duration-1000 z-0`} 
+      />
       
       {/* LEFT PANE - Cinematic Cover Dashboard (Fixed) */}
-      <div className="w-[42%] h-screen relative flex flex-col justify-between p-12 border-r border-rose-100/50 bg-white/20 select-none">
+      <div className="w-[42%] h-screen relative flex flex-col justify-between p-12 border-r border-rose-100/50 bg-white/20 select-none z-10">
         
         {/* Floating Sparkle element */}
         <div className="absolute top-[20%] left-[10%] w-[400px] h-[400px] bg-rose-200/20 mix-blend-multiply filter blur-3xl rounded-full animate-pulse-slow pointer-events-none" />
 
         {/* Brand Header */}
         <div className="relative z-10 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <motion.div
-              animate={{ rotate: [0, 10, -10, 0] }}
-              transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
+          <div className="flex flex-col gap-1 text-left">
+            <div className="flex items-center gap-2">
+              <motion.div
+                animate={{ rotate: [0, 10, -10, 0] }}
+                transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
+              >
+                <Heart className="h-5 w-5 fill-rose-400 stroke-rose-400" />
+              </motion.div>
+              <span className="font-serif font-semibold text-rose-800 tracking-wider text-sm uppercase">
+                Sanctuary for Peony 🌸
+              </span>
+            </div>
+            {/* Interactive Mood Pill */}
+            <button
+              onClick={(e) => {
+                triggerHeartBurst(e, 8, [activeDetail.emoji, "🌸"]);
+                setRightTab("mood");
+              }}
+              className="mt-1 flex items-center gap-1.5 bg-rose-100/80 hover:bg-rose-200 transition-colors px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold text-rose-700/90 hover:text-rose-800 border border-rose-350/40 cursor-pointer shadow-sm text-center self-start"
             >
-              <Heart className="h-5 w-5 fill-rose-400 stroke-rose-400" />
-            </motion.div>
-            <span className="font-serif font-semibold text-rose-800 tracking-wider text-sm uppercase">
-              Sanctuary for Peony 🌸
-            </span>
+              <span>Vibe: {activeDetail.emoji} {activeDetail.label}</span>
+            </button>
           </div>
 
           <div className="flex items-center gap-1.5 font-mono text-[11px] text-rose-500/80 bg-rose-50/70 border border-rose-100 rounded-full px-3 py-1">
@@ -160,7 +189,42 @@ export default function DesktopLayout() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+        {/* Cinematic Tab Selector */}
+        <div className="mb-8 flex bg-rose-250/20 p-1.5 rounded-full border border-pink-400/10 max-w-3xl shadow-sm">
+          {[
+            { id: "archives", label: "Sanctuary Archives 💌" },
+            { id: "mood", label: "Mood Companion 🌈" },
+            { id: "museum", label: "Museum Gallery 🏛️" },
+            { id: "garden", label: "Magical Garden 🌸" },
+            { id: "quests", label: "Side Quests 🎮" }
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={(e) => {
+                triggerHeartBurst(e, 8, ["🌸", "✨", "💖"]);
+                setRightTab(tab.id as any);
+              }}
+              className={`flex-1 py-2 text-xs font-mono font-bold uppercase tracking-wider rounded-full cursor-pointer transition-all ${
+                rightTab === tab.id
+                  ? `bg-gradient-to-r ${theme.gradientBtn} text-white shadow`
+                  : "text-rose-600 hover:text-rose-950 hover:bg-rose-250/25"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <AnimatePresence mode="wait">
+          {rightTab === "archives" && (
+            <motion.div
+              key="archives"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.25 }}
+              className="grid grid-cols-1 xl:grid-cols-2 gap-8"
+            >
           
           {/* SECTION 1: Daily Reminder (Acoustic Warmth) */}
           <div className="col-span-1 xl:col-span-2">
@@ -304,8 +368,8 @@ export default function DesktopLayout() {
           {/* SECTION 5: "Reasons Why You're Special" Grid */}
           <div className="col-span-1 xl:col-span-2">
             <div className="flex items-center gap-2 mb-4">
-              <Heart className="h-4 w-4 text-pink-400 fill-pink-100" />
-              <h3 className="font-serif text-sm font-bold text-rose-900 tracking-wide uppercase">
+              <Heart className={`h-4 w-4 ${theme.textPrimary} fill-current`} />
+              <h3 className={`font-serif text-sm font-bold tracking-wide uppercase ${theme.textHeading}`}>
                 What makes you incredibly special, Peony
               </h3>
             </div>
@@ -314,16 +378,16 @@ export default function DesktopLayout() {
               {SPECIAL_REASONS.map((reason) => (
                 <div
                   key={reason.id}
-                  className="glass-card border border-rose-300/10 hover:border-rose-450/30 p-5 rounded-2xl shadow-md hover:shadow-lg transition-all relative overflow-hidden group"
+                  className={`glass-card border ${theme.border} ${theme.borderHover} p-5 rounded-2xl shadow-md ${theme.shadow} transition-all relative overflow-hidden group`}
                 >
-                  <div className="absolute top-0 right-0 w-16 h-16 bg-pink-100/30 rounded-bl-full flex items-center justify-end pr-3 pt-3 pointer-events-none group-hover:scale-110 transition-transform">
+                  <div className="absolute top-0 right-0 w-16 h-16 bg-white/5 rounded-bl-full flex items-center justify-end pr-3 pt-3 pointer-events-none group-hover:scale-110 transition-transform">
                     <span className="text-xl filter drop-shadow">{reason.emoji}</span>
                   </div>
 
-                  <h4 className="font-serif text-sm font-semibold text-rose-950 mb-2">
+                  <h4 className={`font-serif text-sm font-bold mb-2 ${theme.textHeading}`}>
                     {reason.title}
                   </h4>
-                  <p className="text-xs text-rose-800/80 leading-relaxed font-sans pr-4">
+                  <p className={`text-xs leading-relaxed font-sans pr-4 ${theme.textSecondary}`}>
                     {reason.description}
                   </p>
                 </div>
@@ -404,7 +468,66 @@ export default function DesktopLayout() {
             </div>
           </div>
 
-        </div>
+            </motion.div>
+          )}
+
+          {rightTab === "garden" && (
+            <motion.div
+              key="garden"
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.98 }}
+              transition={{ duration: 0.25 }}
+              className="glass-card p-6 rounded-2xl border border-rose-105/10 shadow-xl col-span-1 xl:col-span-2"
+            >
+              <EmotionGarden />
+            </motion.div>
+          )}
+
+          {rightTab === "quests" && (
+            <motion.div
+              key="quests"
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.98 }}
+              transition={{ duration: 0.25 }}
+              className="grid grid-cols-1 xl:grid-cols-2 gap-6 col-span-1 xl:col-span-2"
+            >
+              <div className="col-span-1 glass-card p-6 rounded-2xl border border-rose-105/10 shadow-xl">
+                <SideQuestSystem />
+              </div>
+              <div className="col-span-1 glass-card p-6 rounded-2xl border border-rose-105/10 shadow-xl">
+                <MascotCompanion />
+              </div>
+            </motion.div>
+          )}
+
+          {rightTab === "mood" && (
+            <motion.div
+              key="mood"
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.98 }}
+              transition={{ duration: 0.25 }}
+              className="glass-card p-6 rounded-2xl border border-rose-105/10 bg-white/40 shadow-xl col-span-1 xl:col-span-2"
+            >
+              <MoodSelector />
+            </motion.div>
+          )}
+
+          {rightTab === "museum" && (
+            <motion.div
+              key="museum"
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.98 }}
+              transition={{ duration: 0.25 }}
+              className="glass-card p-6 rounded-2xl border border-rose-105/10 bg-white/40 shadow-xl col-span-1 xl:col-span-2"
+            >
+              <MuseumGallery />
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* SECTION 8: Final Emotional Sign-off */}
         <div className="mt-16 border-t border-rose-200/50 pt-16 text-center select-none pb-12 max-w-xl mx-auto">

@@ -1,13 +1,16 @@
 import { useState, useEffect, useRef } from "react";
 import { Music, Volume2, VolumeX, Eye } from "lucide-react";
 import { motion } from "motion/react";
+import { useGarden } from "./GardenContext";
+import { MOODS_DATA } from "../lib/moodConfig";
 
-// Beautiful chord nodes in major & minor scales for healing vibes (MIDI notes converted to frequencies)
+// Beautiful Minecraft C418 (Sweden / Wet Hands) nostalgic progressions
 const CHORDS = [
-  [53, 57, 60, 64], // Fmaj7 (F3, A3, C4, E4) — warm sunrise
-  [57, 60, 64, 67], // Am7 (A3, C4, E4, G4) — peaceful nostalgic
-  [53, 57, 60, 64], // Fmaj7 (F3, A3, C4, E4)
-  [55, 59, 62, 67], // G6 (G3, B3, D4, G4) — resolving trust
+  [55, 59, 62, 66], // Gmaj7 (G3, B3, D4, F#4)
+  [50, 54, 57, 61], // Dmaj7 (D3, F#3, A3, C#4)
+  [57, 60, 64, 67], // Am7 (A3, C4, E4, G4)
+  [48, 52, 55, 59], // Cmaj7 (C3, E3, G3, B3)
+  [52, 55, 59, 62], // Em7 (E3, G3, B3, D4)
 ];
 
 function midiToFreq(note: number): number {
@@ -15,6 +18,10 @@ function midiToFreq(note: number): number {
 }
 
 export default function MusicPlayer() {
+  const { state } = useGarden();
+  const currentMood = state.currentMood || "Peaceful";
+  const moodRef = useRef(currentMood);
+
   const [isPlaying, setIsPlaying] = useState(false);
   const [volume, setVolume] = useState(0.4);
   const [activeBars, setActiveBars] = useState<number[]>([10, 10, 10, 10, 10]);
@@ -25,6 +32,11 @@ export default function MusicPlayer() {
   const schedulerTimerRef = useRef<number | null>(null);
   const currentChordIdxRef = useRef(0);
   const noteIndexRef = useRef(0);
+
+  // Sync ref to avoid closure capture issues
+  useEffect(() => {
+    moodRef.current = currentMood;
+  }, [currentMood]);
 
   // Initialize Audio Context on demand (user-gesture required)
   const initAudio = () => {
@@ -59,36 +71,44 @@ export default function MusicPlayer() {
 
     const ctx = audioCtxRef.current;
     
-    // Create oscillator nodes
+    // Create oscillator and gain nodes
     const osc = ctx.createOscillator();
     const oscGain = ctx.createGain();
 
     // Soft cozy sine mixed with clean triangle for chime bell look
-    osc.type = Math.random() > 0.4 ? "sine" : "triangle";
+    osc.type = Math.random() > 0.45 ? "sine" : "triangle";
     osc.frequency.setValueAtTime(freq, startTime);
 
-    // Subtle vibrato (LFO)
+    // Dynamic cozy lowpass filter to replicate the warm upright piano room shape of C418
+    const lowpassFilter = ctx.createBiquadFilter();
+    lowpassFilter.type = "lowpass";
+    lowpassFilter.frequency.setValueAtTime(950, startTime);
+    lowpassFilter.Q.setValueAtTime(1.0, startTime);
+
+    // Subtle vibrato (LFO) for soft physical tape drift
     const vibrato = ctx.createOscillator();
     const vibratoGain = ctx.createGain();
-    vibrato.frequency.value = 4.5; // slow romantic sway
-    vibratoGain.gain.value = 1.3; // subtle pitch drift
+    vibrato.frequency.value = 3.8; // slower nostalgic hover
+    vibratoGain.gain.value = 1.1; // gentle pitch drift
     vibrato.connect(vibratoGain);
     vibratoGain.connect(osc.frequency);
 
-    // Beautiful envelope (fast attack, extremely long smooth decay)
+    // Beautiful envelope (organic piano: instant attack, long cozy pedaled decay)
     oscGain.gain.setValueAtTime(0, startTime);
-    oscGain.gain.linearRampToValueAtTime(0.7, startTime + 0.12); // soft attack
-    oscGain.gain.exponentialRampToValueAtTime(0.001, startTime + 2.2); // long decaying ring
+    oscGain.gain.linearRampToValueAtTime(0.72, startTime + 0.08); // soft hammer attack
+    oscGain.gain.exponentialRampToValueAtTime(0.001, startTime + 2.5); // long decaying ring
 
+    // Route signals: osc -> oscGain -> lowpassFilter -> main gain node
     osc.connect(oscGain);
-    oscGain.connect(gainNodeRef.current);
+    oscGain.connect(lowpassFilter);
+    lowpassFilter.connect(gainNodeRef.current);
 
     vibrato.start(startTime);
     osc.start(startTime);
 
     // Stop and compile cleanup
-    vibrato.stop(startTime + 2.5);
-    osc.stop(startTime + 2.5);
+    vibrato.stop(startTime + 2.8);
+    osc.stop(startTime + 2.8);
 
     // Micro visual trigger for frequency equalizer bars
     setTimeout(() => {
@@ -120,7 +140,14 @@ export default function MusicPlayer() {
     const scheduleNextNotes = () => {
       if (!playStateRef.current || !audioCtxRef.current) return;
 
-      const chord = CHORDS[currentChordIdxRef.current];
+      const activeMoodId = moodRef.current;
+      const activeDetail = MOODS_DATA[activeMoodId] || MOODS_DATA.Peaceful;
+      const currentChordSet = activeDetail.chords || CHORDS;
+
+      // Safe bounds checking
+      const currentChordIdx = currentChordIdxRef.current % currentChordSet.length;
+      const chord = currentChordSet[currentChordIdx];
+      
       // Pick a beautiful arpeggiated note from the current chord
       const midiNote = chord[noteIndexRef.current % chord.length];
       
@@ -136,7 +163,7 @@ export default function MusicPlayer() {
 
       // Cycle chords slowly
       if (noteIndexRef.current % 4 === 0) {
-        currentChordIdxRef.current = (currentChordIdxRef.current + 1) % CHORDS.length;
+        currentChordIdxRef.current = (currentChordIdxRef.current + 1) % currentChordSet.length;
       }
 
       // Schedule at random cozy intervals (0.8s to 1.3s) for organic humanized tempo
@@ -177,7 +204,7 @@ export default function MusicPlayer() {
               ? "bg-rose-100 text-rose-600 animate-pulse-slow font-medium shadow-sm" 
               : "bg-white/45 text-rose-400 hover:bg-rose-50"
           }`}
-          title={isPlaying ? "Mute Peace Melody" : "Listen to Peony's Dream Lullaby"}
+          title={isPlaying ? "Mute Ambient Theme" : "Listen to Minecraft - Sweden (C418)"}
         >
           {isPlaying ? (
             <Volume2 className="h-4 w-4" />
@@ -201,8 +228,8 @@ export default function MusicPlayer() {
       </div>
 
       <div className="hidden sm:flex flex-col text-[10px] leading-tight select-none">
-        <span className="font-medium text-rose-700/80">Lullaby Synth</span>
-        <span className="text-pink-400 font-mono">For Peony 🌸</span>
+        <span className="font-medium text-rose-700/80">C418 - Sweden 🍃</span>
+        <span className="text-pink-400 font-mono">Minecraft Theme 🌸</span>
       </div>
 
       <div className="flex items-center gap-1.5 pl-1">
